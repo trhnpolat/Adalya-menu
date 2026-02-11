@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adalya Cafe | Dijital Menü</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&family=Playfair+Display:italic,wght@600&display=swap');
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        .serif-text { font-family: 'Playfair Display', serif; }
+        .animate-glow { animation: glow 2s infinite alternate; }
+        @keyframes glow { from { box-shadow: 0 0 5px -2px #e31e24; } to { box-shadow: 0 0 15px 2px #e31e24; } }
+        .welcome-gradient { background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); }
+        .ata-gradient { background: linear-gradient(to right, #ffffff, #fef2f2, #ffffff); }
+        .music-playing-bar { animation: music-bar 1s ease-in-out infinite; }
+        @keyframes music-bar { 0%, 100% { height: 4px; } 50% { height: 14px; } }
+    </style>
+</head>
+<body class="bg-[#fcfcfc] text-slate-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useMemo, useEffect, useRef } = React;
+        
+        const Icon = ({ name, size = 24, className = "", fill = "none" }) => {
+            useEffect(() => { if (window.lucide) window.lucide.createIcons(); }, [name]);
+            return <i data-lucide={name} className={className} style={{ width: size, height: size, fill: fill }}></i>;
+        };
+
+        const translations = {
+            tr: {
+                subtitle: "Engelsiz Kafe Projesi",
+                searchPlaceholder: "Ürün, içerik veya kategori ara...",
+                fridayNight: "Her Cuma Akşamı",
+                liveMusic: "CANLI MÜZİK KEYFİ",
+                liveMusicStart: "20:30'da Başlıyoruz!",
+                langLabel: "Dil / Lang",
+                langVal: "TR",
+                bannerText: "Sosyal Sorumluluk Projemiz Olan Adalya Cafe'nin Geliri Özel Çocuklarımızın Eğitimi ve İhtiyaç Sahibi Öğrencilerimizin Burs İhtiyacı İçin Kullanılmaktadır.",
+                all: "Hepsi",
+                sidebarTitle: "Menü Kategorileri",
+                welcomeTitle: "Hoş Geldiniz",
+                welcomeMessage: "Adalya Cafe'de tadacağınız her lezzet, özel çocuklarımızın rehabilitasyonu ve eğitimine katkı sağlar.",
+                musicOn: "Menü Müziği",
+                musicOff: "Müziği Durdur",
+                musicStatus: "Fon müziği çalıyor (Fikrimin İnce Gülü)...",
+                ataTitle: "Ata'mızın İzinde",
+                ataText: "Duvarlarımızı onurlandıran portreler eşliğinde, O'nun fikirlerini ve sevgisini yaşatıyoruz.",
+                ataQuote: "Eğitimde feda edilecek fert yoktur."
+            },
+            en: {
+                subtitle: "Accessible Cafe Project",
+                searchPlaceholder: "Search products or categories...",
+                fridayNight: "Every Friday Night",
+                liveMusic: "LIVE MUSIC NIGHT",
+                liveMusicStart: "Starts at 20:30!",
+                langLabel: "Language",
+                langVal: "EN",
+                bannerText: "Proceeds support special needs education and scholarships for students in need.",
+                all: "All",
+                sidebarTitle: "Categories",
+                welcomeTitle: "A Heartfelt Welcome",
+                welcomeMessage: "At Adalya Cafe, every treat you enjoy supports the rehabilitation and education of children with special needs.",
+                musicOn: "Menu Music",
+                musicOff: "Stop Music",
+                musicStatus: "Nostalgic music playing...",
+                ataTitle: "In the Footsteps of Atatürk",
+                ataText: "Accompanied by the portraits on our walls, we keep his vision and love alive.",
+                ataQuote: "No individual is to be sacrificed in education."
+            }
+        };
+
+        const menuData = [
+            {
+                category: { tr: "Kahvaltı", en: "Breakfast" },
+                items: [
+                    { name: { tr: "Özel Kahvaltı Tabağı", en: "Special Breakfast Plate" }, price: "450,00" },
+                    { name: { tr: "Ekonomik Kahvaltı Tabağı", en: "Economic Breakfast Plate" }, price: "360,00" },
+                    { name: { tr: "Sahanda Yumurta (2 Adet)", en: "Fried Eggs (2 Pcs)" }, price: "180,00" },
+                    { name: { tr: "Sade Omlet", en: "Plain Omelette" }, price: "200,00" },
+                    { name: { tr: "Peynirli Omlet", en: "Cheese Omelette" }, price: "210,00" },
+                    { name: { tr: "Kaşarlı Omlet", en: "Kashar Omelette" }, price: "210,00" },
+                    { name: { tr: "Sucuklu Omlet", en: "Sujuk Omelette" }, price: "240,00" },
+                    { name: { tr: "Sahanda Sucuklu Yumurta", en: "Fried Eggs with Sujuk" }, price: "260,00" },
+                    { name: { tr: "Menemen", en: "Menemen" }, price: "200,00" },
+                    { name: { tr: "Pişi", en: "Pişi (Fried Dough)" }, price: "30,00" },
+                    { name: { tr: "Üçgen Peynir", en: "Triangle Cheese" }, price: "30,00" },
+                    { name: { tr: "Piknik Reçel", en: "Small Jam" }, price: "30,00" },
+                    { name: { tr: "Piknik Bal", en: "Small Honey" }, price: "30,00" },
+                    { name: { tr: "Piknik Tereyağı", en: "Small Butter" }, price: "30,00" },
+                    { name: { tr: "Piknik Zeytin", en: "Small Olives" }, price: "30,00" },
+                    { name: { tr: "Simit Tabağı", en: "Simit Plate" }, price: "150,00" },
+                    { name: { tr: "Simit", en: "Turkish Bagel (Simit)" }, price: "35,00" },
+                    { name: { tr: "Söğüş Tabağı", en: "Sliced Fresh Veggies" }, price: "160,00" }
+                ]
+            },
+            {
+                category: { tr: "Gözlemeler", en: "Turkish Pancakes" },
+                items: [
+                    { name: { tr: "Peynirli Gözleme", en: "Cheese Gözleme" }, price: "220,00" },
+                    { name: { tr: "Patatesli Gözleme", en: "Potato Gözleme" }, price: "220,00" },
+                    { name: { tr: "Kaşarlı Gözleme", en: "Kashar Gözleme" }, price: "230,00" },
+                    { name: { tr: "Kıymalı Gözleme", en: "Minced Meat Gözleme" }, price: "270,00" }
+                ]
+            },
+            {
+                category: { tr: "Aperatifler", en: "Appetizers" },
+                items: [
+                    { name: { tr: "Soğan Halkası (12 Adet)", en: "Onion Rings (12 Pcs)" }, price: "200,00" },
+                    { name: { tr: "Sosis Tabağı (6 Adet)", en: "Sausage Plate (6 Pcs)" }, price: "240,00" },
+                    { name: { tr: "Sigara Böreği (6 Adet)", en: "Spring Rolls (6 Pcs)" }, price: "200,00" },
+                    { name: { tr: "Parmak Patates", en: "French Fries" }, price: "200,00" },
+                    { name: { tr: "Elma Dilim Patates", en: "Wedge Potatoes" }, price: "200,00" },
+                    { name: { tr: "Sosis & Patates", en: "Sausage & Fries" }, price: "220,00" },
+                    { name: { tr: "Çıtır Tavuk Parçaları (6 Adet)", en: "Crispy Chicken (6 Pcs)" }, price: "240,00" },
+                    { name: { tr: "Karışık Atıştırmalık", en: "Mixed Snack Plate" }, price: "320,00", desc: { tr: "Kızarmış Sosis, Patates, Çıtır Tavuk, Soğan Halkası, Sigara Böreği", en: "Sausage, Fries, Chicken, Onion Rings, Spring Rolls" } },
+                    { name: { tr: "Günün Çorbası", en: "Soup of the Day" }, price: "170,00" }
+                ]
+            },
+            {
+                category: { tr: "Tostlar", en: "Toasts" },
+                items: [
+                    { name: { tr: "Kaşarlı Tost", en: "Kashar Toast" }, price: "180,00", desc: { tr: "Tost ekmeği, Salça, Kaşar peyniri, Domates, Salatalık, Siyah ve Yeşil zeytin", en: "Kashar cheese and fresh sides" } },
+                    { name: { tr: "Çift Kaşarlı Tost", en: "Double Kashar Toast" }, price: "190,00", desc: { tr: "Tost ekmeği, Salça, Kaşar peyniri, Domates, Salatalık, Siyah ve Yeşil zeytin", en: "Extra kashar" } },
+                    { name: { tr: "Sucuklu Tost", en: "Sujuk Toast" }, price: "200,00", desc: { tr: "Tost ekmeği, Salça, Sucuk, Domates, Salatalık, Siyah ve Yeşil zeytin", en: "Sujuk and fresh sides" } },
+                    { name: { tr: "Karışık Tost", en: "Mixed Toast" }, price: "210,00", desc: { tr: "Tost ekmeği, Salça, Sucuk, Kaşar peyniri, Domates, Salatalık, Siyah ve Yeşil zeytin", en: "Sujuk and kashar" } },
+                    { name: { tr: "Light Tost", en: "Light Toast" }, price: "180,00", desc: { tr: "Kepekli tost ekmeği, Salça, Beyaz peynir, Domates, Salatalık, Siyah ve Yeşil zeytin", en: "Whole wheat bread and feta" } }
+                ]
+            },
+            {
+                category: { tr: "Burgerler", en: "Burgers" },
+                items: [
+                    { name: { tr: "Chicken Burger", en: "Chicken Burger" }, price: "280,00", desc: { tr: "Hamburger ekmeği, 130 gr. Ev yapımı tavuk köfte, Marul, Domates, Soğan, Kornişon turşu, Patates kızartması, Soğan halkası", en: "130gr chicken patty" } },
+                    { name: { tr: "Hamburger", en: "Hamburger" }, price: "310,00", desc: { tr: "Hamburger ekmeği, 90 gr. Köfte, Marul, Domates, Soğan, Kornişon turşu, Patates kızartması", en: "90gr beef patty" } },
+                    { name: { tr: "Cheeseburger", en: "Cheeseburger" }, price: "330,00", desc: { tr: "Hamburger ekmeği, 90 gr. Köfte, Cheddar peyniri, Marul, Domates, Soğan, Kornişon turşu, Patates kızartması", en: "90gr beef patty with cheddar" } },
+                    { name: { tr: "Engelsiz Burger", en: "Accessible Burger" }, price: "380,00", desc: { tr: "Hamburger ekmeği, 130 gr. Ev yapımı köfte, Marul, Domates, Soğan, Kornişon turşu, Patates kızartması, Soğan halkası", en: "130gr special beef" } },
+                    { name: { tr: "Engelsiz Cheeseburger", en: "Accessible Cheeseburger" }, price: "400,00", desc: { tr: "Hamburger ekmeği, 130 gr. Ev yapımı köfte, Cheddar peyniri, Marul, Domates, Soğan, Kornişon turşu, Patates kızartması, Soğan halkası", en: "130gr beef with cheddar" } }
+                ]
+            },
+            {
+                category: { tr: "Pizzalar", en: "Pizzas" },
+                items: [
+                    { name: { tr: "Margarita Pizza", en: "Margherita Pizza" }, price: "310,00", desc: { tr: "Pizza hamuru, Özel pizza sosu, Mozerella peyniri, Domates", en: "Cheese and tomato" } },
+                    { name: { tr: "Vejeteryan Pizza", en: "Vegetarian Pizza" }, price: "320,00", desc: { tr: "Pizza hamuru, Özel pizza sosu, Mozerella peyniri, Kırmızı köz biber, Siyah zeytin, Mısır", en: "Mixed veggies" } },
+                    { name: { tr: "Karışık Pizza", en: "Mixed Pizza" }, price: "400,00", desc: { tr: "Pizza hamuru, Özel pizza sosu, Mozerella peyniri, Sucuk, Kırmızı köz biber, Mısır", en: "Meat and veggies" } },
+                    { name: { tr: "Kavurmalı Pizza", en: "Roast Beef Pizza" }, price: "420,00", desc: { tr: "Pizza hamuru, Özel Pizza sosu, Mozerella peyniri, %100 Dana kavurma, Siyah zeytin", en: "Beef roast" } },
+                    { name: { tr: "Glutensiz Pizza", en: "Gluten-Free Pizza" }, price: "420,00", desc: { tr: "Glutensiz Pizza hamuru, Özel Pizza sosu, Sucuk, Salam, Sosis, Kaşar, Mantar, Biber, Mısır", en: "Safe for celiac" } }
+                ]
+            },
+            {
+                category: { tr: "Makarnalar", en: "Pasta" },
+                items: [
+                    { name: { tr: "Pesto Soslu Yassı Spagetti (Linguine)", en: "Linguine with Pesto" }, price: "350,00", desc: { tr: "Yasssı Spagetti (Linguine), Pesto Sos, Krema, Parmesan Peynir", en: "Linguine, pesto and cream" } },
+                    { name: { tr: "Kremalı Tavuklu Penne", en: "Creamy Chicken Penne" }, price: "350,00", desc: { tr: "Penne Makarna, Tavuk Göğsü Parçaları, Krema", en: "Chicken penne" } }
+                ]
+            },
+            {
+                category: { tr: "Izgaralar", en: "Grills" },
+                items: [
+                    { name: { tr: "Izgara Tavuk Sandviç", en: "Grilled Chicken Sandwich" }, price: "300,00", desc: { tr: "Sandviç ekmeği, 120 gr. Tavuk bonfile, Soğan, Domates, Marul", en: "120gr chicken breast" } },
+                    { name: { tr: "Izgara Tavuk", en: "Grilled Chicken Plate" }, price: "350,00", desc: { tr: "160 gr. Tavuk bonfile, Patates kızartması, Salata", en: "160gr chicken breast plate" } },
+                    { name: { tr: "Ekmek Arası Köfte", en: "Meatball Sandwich" }, price: "350,00", desc: { tr: "Sandviç ekmeği, 100 gr. Ev yapımı köfte, Soğan, Domates, Marul", en: "100gr meatballs" } },
+                    { name: { tr: "Izgara Köfte", en: "Grilled Meatballs" }, price: "400,00", desc: { tr: "150 gr. Ev yapımı köfte, Patates kızartması, Salata", en: "150gr meatball plate" } },
+                    { name: { tr: "Dana Antrikot", en: "Grilled Ribeye" }, price: "950,00", desc: { tr: "Özel sos ile marine edilmiş 200-240 gr. dana antrikot, Elma dilim patates kızartması, Haşlanmış sebze, Kıtır ekmek", en: "200-240gr premium ribeye" } }
+                ]
+            },
+            {
+                category: { tr: "Wraplar", en: "Wraps" },
+                items: [
+                    { name: { tr: "Tavuk Wrap", en: "Chicken Wrap" }, price: "340,00", desc: { tr: "Tortilla ekmeği, 120 gr. Jülyen doğranmış tavuk eti, Soğan, Kırmızı köz biber, Yeşil biber, Patates kızartması", en: "120gr chicken" } },
+                    { name: { tr: "Et Wrap", en: "Beef Wrap" }, price: "400,00", desc: { tr: "Tortilla ekmeği, 120 gr. Jülyen doğranmış dana eti, Soğan, Kırmızı köz biber, Yeşil biber, Patates kızartması", en: "120gr beef" } }
+                ]
+            },
+            {
+                category: { tr: "Salatalar", en: "Salads" },
+                items: [
+                    { name: { tr: "Akdeniz Salata", en: "Mediterranean Salad" }, price: "280,00", desc: { tr: "Göbek marul, Renkli marul, Kokteyl domates, Salatalık, Maydanoz, Beyaz peynir, Siyah zeytin, Salata sosu", en: "Feta and greens" } },
+                    { name: { tr: "Izgara Tavuk Salata", en: "Grilled Chicken Salad" }, price: "310,00", desc: { tr: "Izgara tavuk parçaları, Göbek marul, Renkli marul, Kokteyl domates, Salatalık, Kapya biber, Salata sosu", en: "Chicken and greens" } },
+                    { name: { tr: "Ton Balıklı Salata", en: "Tuna Salad" }, price: "340,00", desc: { tr: "80 gr. Ton balığı, Mısır, Göbek marul, Kokteyl domates, Salatalık, Soğan, Yeşil biber, Kapya biber, Salata sosu", en: "Tuna and greens" } }
+                ]
+            },
+            {
+                category: { tr: "Tatlılar", en: "Desserts" },
+                items: [
+                    { name: { tr: "Trileçe", en: "Trileçe" }, price: "190,00" },
+                    { name: { tr: "Medovik", en: "Medovik" }, price: "220,00" },
+                    { name: { tr: "Mozaik Pasta", en: "Mosaic Cake" }, price: "220,00" },
+                    { name: { tr: "Cheesecake (Limonlu, Frambuazlı, Balkabaklı)", en: "Cheesecake Selection" }, price: "220,00" },
+                    { name: { tr: "Tiramisu", en: "Tiramisu" }, price: "220,00" },
+                    { name: { tr: "Elmalı Tart", en: "Apple Tart" }, price: "220,00" },
+                    { name: { tr: "Red Love", en: "Red Love" }, price: "330,00" }
+                ]
+            },
+            {
+                category: { tr: "Sıcak İçecekler", en: "Hot Drinks" },
+                items: [
+                    { name: { tr: "Çay", en: "Turkish Tea" }, price: "30,00" },
+                    { name: { tr: "Fincan Çay", en: "Cup of Tea" }, price: "40,00" },
+                    { name: { tr: "Türk Kahvesi", en: "Turkish Coffee" }, price: "100,00" },
+                    { name: { tr: "Suvari Türk Kahvesi", en: "Suvari Coffee" }, price: "120,00" },
+                    { name: { tr: "Duble Türk Kahvesi", en: "Double Turk Coffee" }, price: "120,00" },
+                    { name: { tr: "Espresso", en: "Espresso" }, price: "100,00" },
+                    { name: { tr: "Duble Espresso", en: "Double Espresso" }, price: "120,00" },
+                    { name: { tr: "Americano", en: "Americano" }, price: "120,00" },
+                    { name: { tr: "Americano Sütlü", en: "Americano with Milk" }, price: "130,00" },
+                    { name: { tr: "Cappucino", en: "Cappuccino" }, price: "130,00" },
+                    { name: { tr: "Latte", en: "Latte" }, price: "130,00" },
+                    { name: { tr: "Filtre Kahve", en: "Filter Coffee" }, price: "130,00" },
+                    { name: { tr: "Sıcak Çikolata", en: "Hot Chocolate" }, price: "130,00" },
+                    { name: { tr: "Salep (Mevsimlik)", en: "Salep" }, price: "170,00" },
+                    { name: { tr: "Çay Termosu Küçük (15 Bardak)", en: "Tea Thermos Small" }, price: "400,00" },
+                    { name: { tr: "Çay Termosu Büyük (20 Bardak)", en: "Tea Thermos Large" }, price: "500,00" }
+                ]
+            },
+            {
+                category: { tr: "Bitki ve Meyve Çayları", en: "Herbal Teas" },
+                items: [
+                    { name: { tr: "Yeşil Çay (French press)", en: "Green Tea" }, price: "200,00" },
+                    { name: { tr: "Kış Çayı (French press)", en: "Winter Tea" }, price: "200,00" },
+                    { name: { tr: "Ada Çayı (French press)", en: "Sage Tea" }, price: "200,00" },
+                    { name: { tr: "Ihlamur Çayı (French press)", en: "Linden Tea" }, price: "200,00" },
+                    { name: { tr: "Papatya Çayı (French press)", en: "Chamomile Tea" }, price: "200,00" },
+                    { name: { tr: "Melisa Çayı (French press)", en: "Melissa Tea" }, price: "200,00" }
+                ]
+            },
+            {
+                category: { tr: "Soğuk İçecekler", en: "Cold Drinks" },
+                items: [
+                    { name: { tr: "Su 0.5 LT.", en: "Water 0.5 LT" }, price: "30,00" },
+                    { name: { tr: "Coca Cola / Cola Zero", en: "Coca Cola Selection" }, price: "90,00" },
+                    { name: { tr: "Fanta / Sprite", en: "Fanta / Sprite" }, price: "90,00" },
+                    { name: { tr: "Cappy (Şeftali / Vişne / Karışık)", en: "Juice Selection" }, price: "90,00" },
+                    { name: { tr: "Fuse Tea (Limon / Şeftali / Karpuz / Mango)", en: "Ice Tea Selection" }, price: "90,00" },
+                    { name: { tr: "Sade Soda", en: "Mineral Water" }, price: "60,00" },
+                    { name: { tr: "Meyveli Soda (Limon / Elma / Çilek / Karpuz)", en: "Fruit Soda" }, price: "70,00" },
+                    { name: { tr: "Churchill", en: "Churchill" }, price: "100,00" },
+                    { name: { tr: "Ayran", en: "Ayran" }, price: "90,00" },
+                    { name: { tr: "Red Bull (Enerji İçeceği)", en: "Red Bull Energy" }, price: "130,00" },
+                    { name: { tr: "Limonata (Mevsimlik)", en: "Lemonade" }, price: "160,00" },
+                    { name: { tr: "Sıkma Portakal Suyu (Mevsimlik)", en: "Fresh Orange Juice" }, price: "180,00" }
+                ]
+            },
+            {
+                category: { tr: "Milkshake", en: "Milkshakes" },
+                items: [
+                    { name: { tr: "Vanilya Milkshake", en: "Vanilla Milkshake" }, price: "170,00" },
+                    { name: { tr: "Çilekli Milkshake", en: "Strawberry Milkshake" }, price: "170,00" },
+                    { name: { tr: "Çikolatalı Milkshake", en: "Chocolate Milkshake" }, price: "170,00" }
+                ]
+            },
+            {
+                category: { tr: "Soğuk Kahveler", en: "Iced Coffees" },
+                items: [
+                    { name: { tr: "Iced Americano", en: "Iced Americano" }, price: "180,00", desc: { tr: "Espresso, Buz", en: "Espresso and ice" } },
+                    { name: { tr: "Iced Latte", en: "Iced Latte" }, price: "190,00", desc: { tr: "Espresso, Süt, Buz", en: "Espresso and milk" } },
+                    { name: { tr: "Iced Caramel Latte", en: "Iced Caramel Latte" }, price: "190,00", desc: { tr: "Espresso, Karamel Şurubu, Süt, Buz", en: "With caramel syrup" } },
+                    { name: { tr: "Iced Chocolate Mocha", en: "Iced Chocolate Mocha" }, price: "190,00", desc: { tr: "Espresso, Çikolata Şurubu, Süt, Buz", en: "With chocolate syrup" } },
+                    { name: { tr: "Iced White Chocolate Mocha", en: "Iced White Mocha" }, price: "190,00", desc: { tr: "Espresso, Beyaz Çikolata Şurubu, Süt, Buz", en: "With white chocolate syrup" } },
+                    { name: { tr: "Iced Toffee Nut Latte", en: "Iced Toffee Nut Latte" }, price: "190,00", desc: { tr: "Espresso, Fındık Şurubu, Karamel Şurubu, Süt, Buz", en: "Nutty caramel" } }
+                ]
+            },
+            {
+                category: { tr: "Biralar", en: "Beers" },
+                items: [
+                    { name: { tr: "Efes Glutensiz 50 Cl Şişe", en: "Efes Gluten-Free" }, price: "250,00" },
+                    { name: { tr: "Tuborg Gold 50 Cl Şişe", en: "Tuborg Gold" }, price: "180,00" },
+                    { name: { tr: "Tuborg Filtresiz 50 Cl Şişe", en: "Tuborg Unfiltered" }, price: "200,00" },
+                    { name: { tr: "Tuborg Ice 33 Cl Şişe", en: "Tuborg Ice" }, price: "220,00" },
+                    { name: { tr: "Carlsberg 50 Cl Şişe", en: "Carlsberg" }, price: "200,00" },
+                    { name: { tr: "Carlsberg Luna 50 Cl", en: "Carlsberg Luna" }, price: "200,00" }
+                ]
+            },
+            {
+                category: { tr: "Viski", en: "Whiskey" },
+                items: [
+                    { name: { tr: "Chivas Regal (Tek)", en: "Chivas Regal (Single)" }, price: "250,00" },
+                    { name: { tr: "Chivas Regal (Duble)", en: "Chivas Regal (Double)" }, price: "480,00" },
+                    { name: { tr: "Chivas Regal 35 Cl.", en: "Chivas Regal 35cl" }, price: "2.000,00" },
+                    { name: { tr: "Chivas Regal 50 CL", en: "Chivas Regal 50cl" }, price: "2.500,00" },
+                    { name: { tr: "Chivas Regal 70 CI.", en: "Chivas Regal 70cl" }, price: "3.000,00" },
+                    { name: { tr: "Chivas Regal 100 Cl.", en: "Chivas Regal 100cl" }, price: "4.000,00" },
+                    { name: { tr: "Jack Daniels (Tek)", en: "Jack Daniels (Single)" }, price: "230,00" },
+                    { name: { tr: "Jack Daniels (Duble)", en: "Jack Daniels (Double)" }, price: "430,00" },
+                    { name: { tr: "Jack Daniels 35 Cl.", en: "Jack Daniels 35cl" }, price: "1.850,00" },
+                    { name: { tr: "Jack Daniels 50 CL", en: "Jack Daniels 50cl" }, price: "2.300,00" },
+                    { name: { tr: "Jack Daniels 70 CI.", en: "Jack Daniels 70cl" }, price: "2.800,00" },
+                    { name: { tr: "Jack Daniels 100 Cl.", en: "Jack Daniels 100cl" }, price: "3.600,00" },
+                    { name: { tr: "J&B (Tek)", en: "J&B (Single)" }, price: "210,00" },
+                    { name: { tr: "J&B (Duble)", en: "J&B (Double)" }, price: "400,00" },
+                    { name: { tr: "J&B 35 Cl.", en: "J&B 35cl" }, price: "1.500,00" },
+                    { name: { tr: "J&B 50 CL", en: "J&B 50cl" }, price: "2.000,00" },
+                    { name: { tr: "J&B 70 CI.", en: "J&B 70cl" }, price: "2.500,00" },
+                    { name: { tr: "J&B 100 Cl.", en: "J&B 100cl" }, price: "3.000,00" }
+                ]
+            },
+            {
+                category: { tr: "Likör & Vodka", en: "Liqueur & Vodka" },
+                items: [
+                    { name: { tr: "Baileys 4cl", en: "Baileys" }, price: "330,00" },
+                    { name: { tr: "Malibu 4cl", en: "Malibu" }, price: "300,00" },
+                    { name: { tr: "Jagermeister 4cl", en: "Jagermeister" }, price: "300,00" },
+                    { name: { tr: "Nane Likörü 4cl", en: "Mint Liqueur" }, price: "200,00" },
+                    { name: { tr: "Absolut Vodka (Tek)", en: "Absolut (Single)" }, price: "230,00" },
+                    { name: { tr: "Absolut Vodka (Duble)", en: "Absolut (Double)" }, price: "420,00" },
+                    { name: { tr: "Absolut Vodka 35 CL.", en: "Absolut 35cl" }, price: "1.750,00" },
+                    { name: { tr: "Absolut Vodka 50 CI.", en: "Absolut 50cl" }, price: "2.250,00" },
+                    { name: { tr: "Absolut Vodka 70 CI.", en: "Absolut 70cl" }, price: "3.100,00" },
+                    { name: { tr: "Absolut Vodka 100 Cl.", en: "Absolut 100cl" }, price: "3.800,00" }
+                ]
+            },
+            {
+                category: { tr: "Cin & Tekila & Rom", en: "Gin & Tequila & Rum" },
+                items: [
+                    { name: { tr: "Cin (Tek)", en: "Gin (Single)" }, price: "220,00" },
+                    { name: { tr: "Cin (Duble)", en: "Gin (Double)" }, price: "400,00" },
+                    { name: { tr: "Cin Tonik (Tek)", en: "Gin Tonic (Single)" }, price: "250,00" },
+                    { name: { tr: "Cin Tonik (Duble)", en: "Gin Tonic (Double)" }, price: "450,00" },
+                    { name: { tr: "Beefeater Cin 70 CI.", en: "Beefeater 70cl" }, price: "3.000,00" },
+                    { name: { tr: "Olmeca Tekila (Shot)", en: "Olmeca Shot" }, price: "220,00" },
+                    { name: { tr: "Olmeca Tekila 35 C1.", en: "Olmeca 35cl" }, price: "1.750,00" },
+                    { name: { tr: "Olmeca Tekila 50 Cl.", en: "Olmeca 50cl" }, price: "2.250,00" },
+                    { name: { tr: "Olmeca Tekila 70 Cl.", en: "Olmeca 70cl" }, price: "3.100,00" },
+                    { name: { tr: "Olmeca Tekila 100 CI.", en: "Olmeca 100cl" }, price: "3.800,00" },
+                    { name: { tr: "Captain Morgan Rom", en: "Captain Morgan Rum" }, price: "230,00" }
+                ]
+            },
+            {
+                category: { tr: "Shotlar", en: "Shots" },
+                items: [
+                    { name: { tr: "Brain Hemorrhage Shot", en: "Brain Hemorrhage" }, price: "230,00", desc: { tr: "Baileys, Şeftali likörü, Nar şurubu", en: "Baileys, Peach, Grenadine" } },
+                    { name: { tr: "After Eight Shot", en: "After Eight" }, price: "230,00", desc: { tr: "Baileys, Kahlua, Nane likörü", en: "Baileys, Kahlua, Mint" } },
+                    { name: { tr: "B-52", en: "B-52" }, price: "230,00", desc: { tr: "Baileys, Kahlua, Portakal likörű", en: "Baileys, Kahlua, Triple Sec" } },
+                    { name: { tr: "Spesiyal Shot", en: "Special Shot" }, price: "250,00", desc: { tr: "Tekila, Vodka, Rom, Nane likörú", en: "Tequila, Vodka, Rum, Mint" } }
+                ]
+            },
+            {
+                category: { tr: "Red Bull Spesiyaller", en: "Red Bull Specials" },
+                items: [
+                    { name: { tr: "Gin Bull", en: "Gin Bull" }, price: "350,00", desc: { tr: "Red Bull Yellow Edition, Gin, Limon suyu, Taze Nane parçaları, Lime Dilimi", en: "Gin with Red Bull Yellow" } },
+                    { name: { tr: "Red Bull Twist Blue", en: "Red Bull Twist Blue" }, price: "300,00", desc: { tr: "Red Bull Blue Edition, Meyve Parçaları, Buz, Soda", en: "Blue Edition with fruits" } },
+                    { name: { tr: "Red Bull Twist White", en: "Red Bull Twist White" }, price: "300,00", desc: { tr: "Red Bull White Edition, Ananas suyu, Soda, Taze Nane parçaları, Limon Dilimi", en: "White Edition with pineapple" } }
+                ]
+            },
+            {
+                category: { tr: "Alkollü Kokteyller", en: "Alcoholic Cocktails" },
+                items: [
+                    { name: { tr: "Long Island Ice Tea", en: "Long Island Ice Tea" }, price: "600,00", desc: { tr: "Vodka, Cin, Tekila, Portakal likörű, Cola", en: "The classic mix" } },
+                    { name: { tr: "Sex on the Beach", en: "Sex on the Beach" }, price: "600,00", desc: { tr: "Vodka, Şeftali likörü, Portakal suyu, Nar şurubu", en: "Fruity mix" } },
+                    { name: { tr: "Margarita", en: "Margarita" }, price: "500,00", desc: { tr: "Tekila, Portakal likörü, Limon suyu", en: "Classic Margarita" } },
+                    { name: { tr: "Mojito", en: "Mojito" }, price: "450,00", desc: { tr: "Rom, Nane, Limon, Soda, Esmer şeker", en: "Rum and fresh mint" } },
+                    { name: { tr: "Tekila Sunrise", en: "Tequila Sunrise" }, price: "500,00", desc: { tr: "Tekila, Portakal suyu, portakal likörü, Nar şurubu", en: "Colorful favorite" } },
+                    { name: { tr: "Cuba Libre", en: "Cuba Libre" }, price: "450,00", desc: { tr: "Rom, Cola, Limon suyu", en: "Rum and coke" } }
+                ]
+            },
+            {
+                category: { tr: "Alkolsüz Kokteyller", en: "Non-Alcoholic Cocktails" },
+                items: [
+                    { name: { tr: "Mojito (Alkolsüz)", en: "Virgin Mojito" }, price: "180,00", desc: { tr: "Nane, Limon, Soda, Esmer şeker", en: "Mint, lemon, soda" } },
+                    { name: { tr: "Mojíto Red Bull", en: "Red Bull Mojito" }, price: "250,00", desc: { tr: "Nane, Limon, Red Bull, Esmer şeker", en: "Mojito with a boost" } },
+                    { name: { tr: "Cinderella", en: "Cinderella" }, price: "200,00", desc: { tr: "Portakal suyu - Limon suyu - Ananas suyu - Nar suyu", en: "Four fruit juices" } },
+                    { name: { tr: "Rainbow", en: "Rainbow" }, price: "200,00", desc: { tr: "Portakal suyu, Nar şurubu, Soda, Nane şurubu", en: "Colorful mocktail" } }
+                ]
+            },
+            {
+                category: { tr: "Şaraplar", en: "Wines" },
+                items: [
+                    { name: { tr: "Kadeh Beyaz Şarap", en: "Glass of White Wine" }, price: "350,00" },
+                    { name: { tr: "Kadeh Kırmızı Şarap", en: "Glass of Red Wine" }, price: "350,00" },
+                    { name: { tr: "Kadeh Rose Şarap", en: "Glass of Rose Wine" }, price: "400,00" },
+                    { name: { tr: "Isa Bey (Emir & Sultaniye)", en: "Isa Bey White" }, price: "1.250,00" },
+                    { name: { tr: "Likya Patara (White/Red/Rose)", en: "Likya Patara" }, price: "1.350,00" },
+                    { name: { tr: "Aykut Özkan Yalı / Blush", en: "Aykut Ozkan Yali" }, price: "1.400,00" },
+                    { name: { tr: "Isa Bey Kırmızı (Syrah)", en: "Isa Bey Red" }, price: "1.250,00" },
+                    { name: { tr: "Isa Bey Rose (Syrah)", en: "Isa Bey Rose" }, price: "1.250,00" },
+                    { name: { tr: "Sıcak Şarap (Kupa)", en: "Mulled Wine" }, price: "380,00" },
+                    { name: { tr: "Şampanya Kavaklıdere İnci Damlası", en: "Champagne" }, price: "1.500,00" }
+                ]
+            },
+            {
+                category: { tr: "Tabaklar & Diğer", en: "Plates & Others" },
+                items: [
+                    { name: { tr: "Şarap Peynir Tabağı", en: "Wine Cheese Plate" }, price: "440,00", desc: { tr: "Kaşar peyniri, Tulum peyniri, Çeçil peyniri, Ceviz, Kuru üzüm, Kuru kayısı, Kuru incir, Grissini", en: "Cheese selection" } },
+                    { name: { tr: "Meyve Tabağı (Mevsim Meyveleri)", en: "Seasonal Fruit Plate" }, price: "250,00" },
+                    { name: { tr: "Çikolata (8 Adet)", en: "Chocolate (8 Pcs)" }, price: "120,00" }
+                ]
+            }
+        ];
+
+        const App = () => {
+            const [lang, setLang] = useState('tr');
+            const [searchTerm, setSearchTerm] = useState("");
+            const [selectedCategory, setSelectedCategory] = useState("Hepsi");
+            const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+            const [isPlaying, setIsPlaying] = useState(false);
+            
+            const audioRef = useRef(null);
+            const t = translations[lang];
+
+            useEffect(() => {
+                if (audioRef.current) {
+                    audioRef.current.volume = 0.25;
+                }
+            }, []);
+
+            const toggleMusic = () => {
+                if (!audioRef.current) return;
+                if (isPlaying) { 
+                    audioRef.current.pause(); 
+                    setIsPlaying(false); 
+                } else {
+                    audioRef.current.play()
+                        .then(() => setIsPlaying(true))
+                        .catch(err => console.log("Oynatma hatası:", err));
+                }
+            };
+
+            const filteredMenu = useMemo(() => {
+                return menuData.map(cat => ({
+                    categoryName: cat.category[lang],
+                    items: cat.items.filter(item => 
+                        item.name[lang].toLowerCase().includes(searchTerm.toLowerCase()) ||
+                        (item.desc && item.desc[lang].toLowerCase().includes(searchTerm.toLowerCase()))
+                    )
+                })).filter(cat => (selectedCategory === "Hepsi" || cat.categoryName === selectedCategory) && cat.items.length > 0);
+            }, [searchTerm, selectedCategory, lang]);
+
+            return (
+                <div className="min-h-screen flex flex-col">
+                    <audio ref={audioRef} src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-8.mp3" loop preload="auto" />
+
+                    <header className="sticky top-0 z-50 bg-[#e31e24] shadow-md px-4 py-3 text-white">
+                        <div className="max-w-md mx-auto w-full flex items-center justify-between text-left">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 bg-white rounded-full flex items-center justify-center text-[#e31e24] font-black text-xl shadow-inner border border-red-100">A</div>
+                                <div className="flex flex-col">
+                                    <h1 className="text-xl font-black tracking-tighter leading-none uppercase">ADALYA CAFE</h1>
+                                    <p className="text-[7px] font-bold tracking-[0.2em] opacity-80 uppercase mt-1">{t.subtitle}</p>
+                                </div>
+                            </div>
+                            <button onClick={() => setIsSidebarOpen(true)} className="p-2 active:bg-white/10 rounded-full transition-colors">
+                                <Icon name="menu" size={26} />
+                            </button>
+                        </div>
+                    </header>
+
+                    <div className="max-w-md mx-auto w-full px-4 pt-6 text-left">
+                        {lang === 'en' && (
+                            <div className="mb-6 welcome-gradient rounded-3xl p-6 text-white shadow-xl relative overflow-hidden animate-in fade-in zoom-in duration-700">
+                                <div className="relative z-10 text-left text-balance">
+                                    <h2 className="serif-text text-2xl text-amber-400 mb-2">{t.welcomeTitle}</h2>
+                                    <p className="text-sm opacity-90 italic">"{t.welcomeMessage}"</p>
+                                </div>
+                                <div className="absolute -bottom-4 -right-4 opacity-10"><Icon name="heart" size={100} fill="white" /></div>
+                            </div>
+                        )}
+
+                        <div className="mb-6 ata-gradient border border-red-50 rounded-3xl p-5 shadow-sm text-center relative overflow-hidden">
+                            <h3 className="text-[10px] font-black text-[#e31e24] uppercase tracking-widest mb-2 flex items-center justify-center gap-2">
+                                <span className="w-4 h-[1px] bg-red-200"></span>{t.ataTitle}<span className="w-4 h-[1px] bg-red-200"></span>
+                            </h3>
+                            <p className="text-[11px] text-slate-500 font-medium mb-3 italic">
+                                {t.ataText}
+                            </p>
+                            <div className="bg-white py-2 px-4 rounded-xl inline-block border border-red-50 shadow-sm w-full">
+                                <p className="serif-text text-[13px] text-slate-800 italic font-semibold italic text-center">
+                                    "{t.ataQuote}"
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="relative mb-4">
+                            <Icon name="search" className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" size={18} />
+                            <input 
+                                type="text" placeholder={t.searchPlaceholder}
+                                className="w-full bg-white border-2 border-slate-100 rounded-2xl py-4 pl-12 pr-4 outline-none focus:border-[#e31e24] transition-all shadow-sm font-medium text-sm"
+                                value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
+                            />
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-3 mb-6">
+                            <button onClick={() => { setLang(lang === 'tr' ? 'en' : 'tr'); setSelectedCategory("Hepsi"); }}
+                                className="bg-white border-2 border-slate-100 rounded-2xl py-3 flex items-center justify-center gap-2 shadow-sm active:scale-95 transition-transform">
+                                <Icon name="globe" size={16} className="text-slate-400" />
+                                <span className="text-[11px] font-black text-slate-600 uppercase tracking-tight">{t.langVal}</span>
+                            </button>
+                            <button onClick={toggleMusic}
+                                className={`rounded-2xl py-3 flex items-center justify-center gap-2 shadow-sm transition-all active:scale-95 border-2 ${isPlaying ? 'bg-[#e31e24] text-white border-[#e31e24]' : 'bg-white border-red-100 text-[#e31e24]'}`}>
+                                <div className="flex gap-0.5 items-end h-3">
+                                    <div className={`w-0.5 bg-current ${isPlaying ? 'music-playing-bar' : 'h-1'}`} style={{animationDelay: '0.1s'}}></div>
+                                    <div className={`w-0.5 bg-current ${isPlaying ? 'music-playing-bar' : 'h-2'}`} style={{animationDelay: '0.3s'}}></div>
+                                    <div className={`w-0.5 bg-current ${isPlaying ? 'music-playing-bar' : 'h-1.5'}`} style={{animationDelay: '0.2s'}}></div>
+                                </div>
+                                <span className="text-[9px] font-black uppercase tracking-tight leading-none text-center">{isPlaying ? t.musicOff : t.musicOn}</span>
+                            </button>
+                        </div>
+                        
+                        {isPlaying && (
+                            <div className="mb-4 text-center animate-pulse">
+                                <span className="text-[9px] font-bold text-slate-400 uppercase tracking-widest italic">{t.musicStatus}</span>
+                            </div>
+                        )}
+
+                        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-4 text-left">
+                            {[t.all, ...menuData.map(m => m.category[lang])].map(cat => (
+                                <button key={cat} onClick={() => setSelectedCategory(cat === t.all ? "Hepsi" : cat)}
+                                    className={`px-5 py-2.5 rounded-xl text-sm font-bold whitespace-nowrap border-2 transition-all ${(selectedCategory === "Hepsi" && cat === t.all) || selectedCategory === cat ? "bg-[#e31e24] text-white border-[#e31e24] shadow-md shadow-red-600/20" : "bg-white text-slate-600 border-slate-100"}`}
+                                >{cat}</button>
+                            ))}
+                        </div>
+
+                        <div className="bg-red-50 border-2 border-red-100 rounded-2xl p-4 mb-8 flex gap-4 items-center">
+                            <div className="bg-[#e31e24] p-2.5 rounded-full text-white flex-shrink-0"><Icon name="heart" size={20} fill="white" /></div>
+                            <p className="text-[10px] text-red-900 font-bold uppercase leading-tight italic">{t.bannerText}</p>
+                        </div>
+
+                        <main className="pb-20">
+                            {filteredMenu.map((section, idx) => (
+                                <div key={idx} className="mb-10 text-left">
+                                    <h2 className="text-lg font-black text-slate-800 uppercase tracking-tight mb-4 flex items-center gap-2">
+                                        <span className="w-1.5 h-6 bg-[#e31e24] rounded-full"></span>{section.categoryName}
+                                    </h2>
+                                    <div className="grid gap-3">
+                                        {section.items.map((item, i) => (
+                                            <div key={i} className="bg-white p-5 rounded-3xl border border-slate-50 shadow-sm flex justify-between items-center border-l-4 border-l-[#e31e24] active:scale-[0.98] transition-all">
+                                                <div className="flex-1 pr-4">
+                                                    <h3 className="font-bold text-neutral-900 text-[15px]">{item.name[lang]}</h3>
+                                                    {item.desc && <p className="text-[10px] text-slate-400 mt-1 italic font-medium leading-tight">{item.desc[lang]}</p>}
+                                                </div>
+                                                <div className="font-black text-[#e31e24] text-lg whitespace-nowrap">₺{item.price}</div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            ))}
+                        </main>
+                    </div>
+
+                    {isSidebarOpen && (
+                        <div className="fixed inset-0 z-[100] bg-black/60 backdrop-blur-sm flex justify-end" onClick={() => setIsSidebarOpen(false)}>
+                            <div className="w-72 bg-white h-full flex flex-col shadow-2xl animate-in slide-in-from-right duration-300 text-left" onClick={e => e.stopPropagation()}>
+                                <div className="p-6 bg-[#e31e24] text-white flex justify-between items-center">
+                                    <span className="font-black text-2xl tracking-tighter uppercase">{t.sidebarTitle}</span>
+                                    <button onClick={() => setIsSidebarOpen(false)} className="p-1"><Icon name="x" size={30} /></button>
+                                </div>
+                                <div className="flex-1 overflow-y-auto p-4 flex flex-col gap-2 bg-slate-50">
+                                    {[t.all, ...menuData.map(m => m.category[lang])].map(cat => (
+                                        <button key={cat} onClick={() => { setSelectedCategory(cat === t.all ? "Hepsi" : cat); setIsSidebarOpen(false); window.scrollTo({top: 0, behavior:'smooth'}); }}
+                                            className={`p-4 rounded-2xl text-left font-bold border transition-all ${((selectedCategory === "Hepsi" && cat === t.all) || selectedCategory === cat) ? "bg-red-50 border-[#e31e24] text-[#e31e24] shadow-sm translate-x-1" : "bg-white border-slate-100 text-slate-600"}`}
+                                        >{cat}</button>
+                                    ))}
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                    
+                    <footer className="mt-auto py-10 text-center border-t border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-widest bg-white">
+                        © ADALYA CAFE - ANTALYA
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
